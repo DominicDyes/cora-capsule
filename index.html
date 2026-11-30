@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Time capsule · Cora</title><meta name="description" content="A time capsule shared with you through Cora.">
+<meta name="robots" content="noindex"><meta name="theme-color" content="#101112">
+<style>
+:root{--blue:#92BEDB;--ink:#101112;--muted:#6b7177;--line:#e4e7e9;--paper:#fbfaf7;--card:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--ink:#f2f3f4;--muted:#a3a9ae;--line:#2b2f33;--paper:#131517;--card:#1c1f22}}
+*{box-sizing:border-box}html,body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:640px;margin:0 auto;padding:28px 16px 60px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:800;letter-spacing:.14em;font-size:13px;color:var(--muted);margin-bottom:28px}
+.brand i{width:12px;height:12px;border-radius:50%;background:var(--blue);display:inline-block}
+.center{text-align:center}.env{font-size:84px;line-height:1;margin:18px 0}
+h1{font-size:26px;margin:6px 0}.muted{color:var(--muted)}.eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0}
+.count{display:flex;justify-content:center;gap:10px;margin:22px 0}
+.count div{min-width:70px;padding:12px 8px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
+.count b{display:block;font-size:30px;font-variant-numeric:tabular-nums}.count small{color:var(--muted);font-size:12px}
+.btn{display:inline-block;border:0;border-radius:999px;padding:14px 22px;font:600 16px/1 inherit;background:var(--blue);color:#101112;text-decoration:none;cursor:pointer}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}.btn:disabled{opacity:.6}
+.stack{display:flex;flex-direction:column;gap:12px;align-items:center;margin-top:18px}
+.letter{white-space:pre-wrap;font-family:Georgia,"Times New Roman",serif;font-size:18px;line-height:1.7;padding:22px;background:var(--card);border-radius:14px;box-shadow:0 2px 14px rgba(0,0,0,.08);margin:14px 0;overflow-wrap:anywhere}
+.letter .from{display:block;font:600 13px system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+.media{display:flex;flex-direction:column;gap:12px}.media img,.media video{width:100%;border-radius:12px;background:#000}.media audio{width:100%}
+.unwrap{font-size:110px;text-align:center;margin-top:16vh;animation:open 1.4s ease-in-out forwards}
+@keyframes open{0%{transform:scale(.6) rotate(-8deg);opacity:0}35%{transform:scale(1.1) rotate(4deg);opacity:1}70%{transform:scale(1)}100%{transform:scale(1.6) translateY(-30px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.unwrap{animation:none}}
+form{display:flex;flex-direction:column;gap:10px;margin-top:16px}label{font-size:13px;color:var(--muted)}
+input,textarea{font:inherit;font-size:16px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);width:100%}
+textarea{font-family:Georgia,"Times New Roman",serif;min-height:180px;line-height:1.6}
+.files{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:8px}.files div{aspect-ratio:1;border-radius:10px;overflow:hidden;background:#000;position:relative}
+.files img,.files video{width:100%;height:100%;object-fit:cover}.files button{position:absolute;top:4px;right:4px;border:0;border-radius:50%;width:24px;height:24px;background:rgba(0,0,0,.6);color:#fff}
+.note{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:14px;color:var(--muted)}
+.err{color:#d93025;font-size:14px;min-height:1.2em}
+footer{margin-top:40px;text-align:center;font-size:12px;color:var(--muted)}
+</style></head>
+<body><main id="app"><div class="brand"><i></i>CORA · TIME CAPSULE</div><p class="muted">Opening…</p></main>
+<footer>Sent with Cora. Capsules are encrypted; this page unlocks them in your browser.</footer>
+<script>
+"use strict";
+const API='https://rmyhyzgkrkzpsyabubdp.supabase.co/functions/v1/capsule';
+const KEY='sb_publishable_lz01fGs4AV_owiiNcVkM3g_raLfhJfV';
+const app=document.getElementById('app');
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const brand=()=>{const b=el('div','brand');b.append(el('i'),'CORA · TIME CAPSULE');return b};
+const fmt=t=>new Date(t).toLocaleString(undefined,{weekday:'long',month:'long',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'});
+const to64=b=>{const u=new Uint8Array(b);let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
+const from64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const rand=n=>{const b=crypto.getRandomValues(new Uint8Array(n));return to64(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+async function call(body){const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json',apikey:KEY,Authorization:'Bearer '+KEY},body:JSON.stringify(body)});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'Something went wrong.');return d}
+function show(...nodes){app.replaceChildren(brand(),...nodes)}
+function fail(msg){const c=el('div','center');c.append(el('div','env','📭'),el('h1',null,'Hmm.'),el('p','muted',msg));show(c)}
+const isAndroid=/Android/i.test(navigator.userAgent);
+
+// ----- Open a capsule: #o/<id>/<token> -----
+async function openLink(id,token){let info;try{info=await call({action:'peek',id,token})}catch(e){fail(e.message);return}
+  if(info.sealed)return sealed(info,id,token);ready(info,id,token)}
+function sealed(info,id,token){const c=el('div','center');
+  c.append(el('div','env','✉️'),el('p','eyebrow',info.from?'From '+info.from:'A time capsule'),el('h1',null,info.title||'A time capsule for you'),el('p','muted','Sealed until '+fmt(info.openAt)));
+  const count=el('div','count');c.append(count);const skew=info.now-Date.now();
+  const tick=()=>{const ms=info.openAt-(Date.now()+skew);if(ms<=0){clearInterval(t);openLink(id,token);return}
+    const d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5),m=Math.floor(ms%36e5/6e4),s=Math.floor(ms%6e4/1e3);
+    count.replaceChildren(...[[d,'days'],[h,'hours'],[m,'min'],[s,'sec']].map(([n,l])=>{const x=el('div');x.append(el('b',null,String(n)),el('small',null,l));return x}))};
+  const t=setInterval(tick,1000);tick();
+  c.append(el('p','muted','Keep this link. It opens here on the day, and not a moment before.'));
+  if(isAndroid){const s=el('div','stack');const a=el('a','btn ghost','Have Cora? Keep it in the app');a.href=`intent://capsule/o/${id}/${token}#Intent;scheme=cora;package=com.dominicdyes.cora;end`;s.append(a);c.append(s)}
+  show(c)}
+function ready(info,id,token){const c=el('div','center');
+  c.append(el('div','env','📬'),el('p','eyebrow',info.from?'From '+info.from:'A time capsule'),el('h1',null,info.title||'A time capsule for you'),el('p','muted','Today’s the day.'));
+  const s=el('div','stack');const b=el('button','btn','Open it');b.onclick=()=>reveal(info,id);s.append(b);
+  if(isAndroid){const a=el('a','btn ghost','Open in Cora');a.href=`intent://capsule/o/${id}/${token}#Intent;scheme=cora;package=com.dominicdyes.cora;end`;s.append(a)}
+  c.append(s);show(c)}
+async function getPart(url,keyB64,label,iv){const r=await fetch(url);if(!r.ok)throw Error('download');const key=await crypto.subtle.importKey('raw',from64(keyB64),{name:'AES-GCM'},false,['decrypt']);
+  return crypto.subtle.decrypt({name:'AES-GCM',iv:from64(iv),additionalData:new TextEncoder().encode(label)},key,await r.arrayBuffer())}
+async function reveal(info,id){show(el('div','unwrap','✉️'));const started=Date.now();
+  let contents;try{contents=JSON.parse(new TextDecoder().decode(await getPart(info.urls.body,info.key,'capsule:'+id,info.manifest.body.iv)))}catch{fail('This capsule couldn’t be opened. Ask the person who sent it to share it again.');return}
+  await new Promise(r=>setTimeout(r,Math.max(0,1400-(Date.now()-started))));
+  const box=el('div');box.append(el('p','eyebrow','Written '+fmt(contents.created)),el('h1',null,contents.title||info.title||'A time capsule'));
+  if(info.from)box.append(el('p','muted','From '+info.from));
+  if(contents.message){const l=el('div','letter',contents.message);box.append(l)}
+  for(const x of contents.letters||[]){const l=el('div','letter');l.append(el('span','from','From '+(x.from||'a friend')),x.message);box.append(l)}
+  const media=el('div','media');box.append(media);show(box);
+  const parts=new Map((info.manifest.parts||[]).map(p=>[p.id,p]));
+  for(const m of contents.media||[]){const p=parts.get(m.id);if(!p||!info.urls[m.id])continue;
+    try{const blob=new Blob([await getPart(info.urls[m.id],info.key,'capsule:'+id+':'+m.id,p.iv)],{type:m.mime||p.mime});const url=URL.createObjectURL(blob);
+      const wrap=el('div');if(m.from)wrap.append(el('p','eyebrow','From '+m.from));
+      if(m.type==='photo'){const i=el('img');i.src=url;i.alt='Photo';wrap.append(i)}else if(m.type==='video'){const v=el('video');v.src=url;v.controls=true;v.playsInline=true;wrap.append(v)}else{const a=el('audio');a.src=url;a.controls=true;wrap.append(a)}
+      media.append(wrap)}catch{media.append(el('p','muted','One item couldn’t be opened.'))}}}
+
+// ----- Add to a group capsule: #g/<id>/<token> -----
+async function groupLink(id,token){let g;try{g=await call({action:'group',id,token})}catch(e){fail(e.message);return}
+  if(!g.open){fail('This group capsule has already been sealed. It opens for everyone on the day.');return}
+  const c=el('div');c.append(el('p','eyebrow',(g.from?g.from+' invited you':'You’re invited')+' · add before '+fmt(g.closesAt)),el('h1',null,g.title||'A group time capsule'),
+    el('p','muted','Write something for the future. It’s sealed for '+(g.from||'the owner')+'’s capsule; nobody else can read it before it opens.'));
+  const f=el('form');f.innerHTML='<label for="nm">Your name</label><input id="nm" maxlength="60" required autocomplete="name"><label for="msg">Your message</label><textarea id="msg" maxlength="10000" placeholder="Dear future…"></textarea><label>Photos or videos (up to 6)</label><input id="pick" type="file" accept="image/*,video/*" multiple><div class="files" id="files"></div><p class="err" id="err"></p><button class="btn" id="go">Seal my part</button>';
+  c.append(f);show(c);const files=[];const box=f.querySelector('#files');
+  const draw=()=>{box.replaceChildren();files.forEach((x,i)=>{const d=el('div');const m=el(x.type.startsWith('video')?'video':'img');m.src=x.url;if(m.tagName==='VIDEO')m.muted=true;const b=el('button',null,'×');b.type='button';b.onclick=()=>{URL.revokeObjectURL(x.url);files.splice(i,1);draw()};d.append(m,b);box.append(d)})};
+  f.querySelector('#pick').onchange=e=>{for(const file of e.target.files){if(files.length>=6)break;if(file.size>60*1024*1024){f.querySelector('#err').textContent='“'+file.name+'” is too big (over 60 MB).';continue}files.push({file,type:file.type,url:URL.createObjectURL(file)})}e.target.value='';draw()};
+  f.onsubmit=async e=>{e.preventDefault();const err=f.querySelector('#err'),go=f.querySelector('#go');err.textContent='';
+    const name=f.querySelector('#nm').value.trim(),message=f.querySelector('#msg').value.trim();if(!name){err.textContent='Add your name.';return}if(!message&&!files.length){err.textContent='Write a message or add a photo or video.';return}
+    go.disabled=true;go.textContent='Sealing…';
+    try{const aes=await crypto.subtle.generateKey({name:'AES-GCM',length:256},true,['encrypt']);const raw=await crypto.subtle.exportKey('raw',aes);
+      const pub=await crypto.subtle.importKey('jwk',g.publicKey,{name:'RSA-OAEP',hash:'SHA-256'},false,['encrypt']);const wrappedKey=to64(await crypto.subtle.encrypt({name:'RSA-OAEP'},pub,raw));
+      const enc=async(label,bytes)=>{const iv=crypto.getRandomValues(new Uint8Array(12));return {iv:to64(iv),data:await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:new TextEncoder().encode(label)},aes,bytes)}};
+      const parts=[],blobs={};for(const x of files){const pid=rand(9).replace(/[^A-Za-z0-9-]/g,'x');const type=x.type.startsWith('video')?'video':'photo';const s=await enc('contrib:'+id+':'+pid,await x.file.arrayBuffer());parts.push({id:pid,type,mime:x.type,iv:s.iv,size:s.data.byteLength});blobs[pid]=s.data}
+      const body=await enc('contrib:'+id+':body',new TextEncoder().encode(JSON.stringify({name,message,media:parts.map(p=>({id:p.id,type:p.type,mime:p.mime}))})));blobs.body=body.data;
+      const r=await call({action:'contribute',id,token,name,wrappedKey,manifest:{body:{iv:body.iv},parts}});
+      for(const u of r.uploads){const res=await fetch(u.url,{method:'PUT',headers:{'x-upsert':'false','content-type':'application/octet-stream'},body:new Blob([blobs[u.part]])});if(!res.ok)throw Error('Upload failed. Check your connection and try again.')}
+      const done=el('div','center');done.append(el('div','env','💌'),el('h1',null,'Your part is sealed in.'),el('p','muted','It opens with the capsule on the day. Thank you, '+name+'.'));show(done)}
+    catch(x){err.textContent=x.message||'Something went wrong.';go.disabled=false;go.textContent='Seal my part'}}}
+
+const [kind,id,token]=location.hash.replace(/^#\/?/,'').split('/');
+if(kind==='o'&&id&&token)openLink(id,token);else if(kind==='g'&&id&&token)groupLink(id,token);
+else fail('This page opens time capsules shared through Cora. Check the link you were sent.');
+</script></body></html>
